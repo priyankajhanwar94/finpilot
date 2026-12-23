@@ -52,3 +52,22 @@ ChromaDB stores document embeddings for semantic retrieval.
 - Tool arguments are validated.
 - Synthetic banking data only.
 - No actual payment execution.
+
+Angular
+   |
+   | HTTP Request
+   v
+FastAPI
+   |
+   | Authentication / Authorization
+   |
+   +-----------> PostgreSQL
+   |
+   +-----------> Gemini
+                    |
+                    | Tool call request
+                    v
+                 FastAPI
+                    |
+                    v
+                PostgreSQL
