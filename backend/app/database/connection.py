@@ -15,3 +15,10 @@ SessionLocal = sessionmaker(
 with engine.connect() as connection:
     result = connection.execute(text("SELECT 1"))
     print("Database connection successful:", result.scalar())
+
+def get_db():
+    session = SessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()

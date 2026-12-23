@@ -4,6 +4,7 @@ from app.schemas.transaction import (
     TransactionCreate,
     TransactionResponse
 )
+from app.api import transactions
 
 app = FastAPI(
     title="FinPilot API",
@@ -33,3 +34,5 @@ def validate_transaction(
         currency=transaction.currency,
         status=transaction.status
     )
+
+app.include_router(transactions.router)
