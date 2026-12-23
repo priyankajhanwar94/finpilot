@@ -1,0 +1,18 @@
+from app.database.base import Base
+from sqlalchemy import Integer, String, Numeric
+from sqlalchemy.orm import Mapped, mapped_column
+from decimal import Decimal
+
+class Transaction(Base):
+    __tablename__ = "transactions"
+    
+    id: Mapped[int] = mapped_column(Integer,primary_key=True)
+    transaction_id: Mapped[str] = mapped_column(String(50),unique=True,nullable=False)
+    account_id: Mapped[str] = mapped_column(String(50),nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(15,2),nullable=False)
+    currency: Mapped[str] = mapped_column(String(3),default="INR")
+    status: Mapped[str] = mapped_column(String(20),default="PENDING")
+    payment_type: Mapped[str] = mapped_column(String(30),nullable=False)
+
+    def __repr__(self) -> str:
+        return f"Transaction(id={self.id!r}, transaction_id={self.transaction_id!r})"
