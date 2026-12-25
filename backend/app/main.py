@@ -5,13 +5,20 @@ from app.schemas.transaction import (
     TransactionResponse
 )
 from app.api import transactions
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
     title="FinPilot API",
     description="AI-powered Banking Investigation Assistant",
     version="1.0.0"
 )
-
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:4200"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.get("/health")
 def health_check():

@@ -1,0 +1,183 @@
+<div class="page-container">
+    @if (loading) {
+    <div class="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+    }
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">FINPILOT / OPERATIONS</p>
+            <h1>Transactions</h1>
+            <p class="subtitle">Monitor and investigate banking transactions.</p>
+        </div>
+
+        <div class="record-count">
+            <span class="count-dot"></span>
+            {{ transactions.length }} records on this page
+        </div>
+    </header>
+
+    <section class="summary-card">
+        <div>
+            <span class="summary-label">Records on this page:</span>
+            <h2>{{ transactions.length }}</h2>
+            <span class="summary-caption">Retrieved from banking database</span>
+        </div>
+        <div class="summary-icon">↗</div>
+    </section>
+
+    <section class="table-card">
+        <div class="table-heading">
+            <div>
+                <h2>All transactions</h2>
+                <p>Review transaction details and current status.</p>
+            </div>
+            <span class="table-tag">Live data</span>
+        </div>
+
+        <div class="filters">
+            <div class="filter-field">
+                <label for="status">Status</label>
+                <select id="status" [ngModel]="selectedStatus" (ngModelChange)="onStatusChange($event)">
+                    <option value="">All statuses</option>
+                    <option value="PENDING">Pending</option>
+                    <option value="SUCCESS">Success</option>
+                    <option value="FAILED">Failed</option>
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label for="paymentType">Payment type</label>
+                <select id="paymentType" [ngModel]="selectedPaymentType" (ngModelChange)="onPaymentTypeChange($event)">
+                    <option value="">All payment types</option>
+                    <option value="NEFT">NEFT</option>
+                    <option value="IMPS">IMPS</option>
+                    <option value="RTGS">RTGS</option>
+                    <option value="SWIFT">SWIFT</option>
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label for="minAmount">Minimum amount (₹)</label>
+                <input id="minAmount" type="number" placeholder="e.g. 500000" [(ngModel)]="minAmount"
+                    (ngModelChange)="onMinAmountChange($event)" />
+            </div>
+
+            <div class="filter-field">
+                <label for="sortBy">Sort by</label>
+                <select id="sortBy" [ngModel]="sortBy" (ngModelChange)="onSortChange($event)">
+                    <option value="created_at">Created date</option>
+                    <option value="amount">Amount</option>
+                    <option value="status">Status</option>
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label for="sortOrder">Order</label>
+                <select id="sortOrder" [ngModel]="sortOrder" (ngModelChange)="onSortOrderChange($event)">
+                    <option value="desc">Descending</option>
+                    <option value="asc">Ascending</option>
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label for="pageSize">Records per page</label>
+                <select
+                    id="pageSize"
+                    [ngModel]="pageSize"
+                    (ngModelChange)="onPageSizeChange($event)">
+                    <option [ngValue]="10">10</option>
+                    <option [ngValue]="20">20</option>
+                    <option [ngValue]="50">50</option>
+                    <option [ngValue]="100">100</option>
+                </select>
+            </div>
+            <div class="filter-field filter-actions">
+                <label class="visually-hidden">Actions</label>
+                <button class="apply-filters-button" (click)="onApplyFilters()">
+                    Apply Filters
+                </button>
+            </div>
+        </div>
+
+        @if (transactions.length > 0) {
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>TRANSACTION ID</th>
+                        <th>ACCOUNT</th>
+                        <th>AMOUNT</th>
+                        <th>STATUS</th>
+                        <th>PAYMENT TYPE</th>
+                        <th>CREATED AT</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @for (transaction of transactions; track transaction.id) {
+                    <tr>
+                        <td>
+                            <span class="transaction-id">
+                                {{ transaction.transaction_id }}
+                            </span>
+                        </td>
+
+                        <td>{{ transaction.account_id }}</td>
+
+                        <td class="amount">
+                            {{ transaction.amount | currency:transaction.currency:'symbol':'1.2-2' }}
+                        </td>
+
+                        <td>
+                            <span class="status-pill" [class.pending]="transaction.status === 'PENDING'"
+                                [class.success]="transaction.status === 'SUCCESS'"
+                                [class.failed]="transaction.status === 'FAILED'">
+                                <span class="status-dot"></span>
+                                {{ transaction.status }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="payment-type">
+                                {{ transaction.payment_type }}
+                            </span>
+                        </td>
+
+                        <td class="date">
+                            {{ transaction.created_at | date:'dd MMM yyyy, HH:mm' }}
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+            <div class="pagination-footer">
+                <span>Showing {{ transactions.length }} records</span>
+
+                <div class="pagination-controls">
+                    <button class="previous-button"
+                        (click)="previousPage()"
+                        [disabled]="currentPage === 1">
+                        Previous
+                    </button>
+
+                    <span class="page-number">Page {{ currentPage }}</span>
+
+                    <button class="next-button"
+                        (click)="nextPage()"
+                        [disabled]="transactions.length < pageSize">
+                        Next
+                    </button>
+                </div>
+            </div>
+        </div>
+        } @else {
+        <div class="empty-state">
+            <div class="empty-icon">⌕</div>
+            <h3>No transactions found</h3>
+            <p>There are no transactions to display.</p>
+        </div>
+        }
+    </section>
+
+</div>
