@@ -1,18 +1,40 @@
-
-from decimal import Decimal
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.database.connection import get_db
+
 from app.services.gemini_service import (
     generate_response,
     generate_final_response
 )
-from app.services.transaction_tools import get_transactions
+
+from app.services.transaction_tools import (
+    get_transactions,
+    get_pending_transactions,
+    get_transaction_summary,
+    get_transaction_history
+)
 
 router = APIRouter()
+
+
+def serialize_transactions(records):
+    return [
+        {
+            "transaction_id": record.transaction_id,
+            "account_id": record.account_id,
+            "amount": str(record.amount),
+            "currency": record.currency,
+            "status": record.status,
+            "payment_type": record.payment_type,
+            "created_at": (
+                record.created_at.isoformat()
+                if record.created_at else None
+            )
+        }
+        for record in records
+    ]
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -21,58 +43,61 @@ def get_chat_response(
     db: Session = Depends(get_db)
 ):
     try:
-        # Stage 1: Ask Gemini to understand the request.
         response = generate_response(request.message)
-        if response is None:
+
+        if not response:
             raise HTTPException(
                 status_code=502,
                 detail="Gemini returned an empty response"
             )
-        # If Gemini doesn't request a tool, return its normal answer.
+
         function_calls = response.function_calls
 
+        # Gemini may respond directly without requesting a tool.
         if not function_calls:
             return ChatResponse(response=response.text)
 
-        # Stage 2: Read Gemini's requested function.
+        # For now, execute one function call per request.
         function_call = function_calls[0]
 
-        if function_call.name != "get_transactions":
+        arguments = dict(function_call.args or {})
+        function_name = function_call.name
+
+        # Backend-controlled function execution.
+        if function_name == "get_transactions":
+            records = get_transactions(db=db, **arguments)
+            tool_result = serialize_transactions(records)
+
+        elif function_name == "get_pending_transactions":
+            records = get_pending_transactions(db=db, **arguments)
+            tool_result = serialize_transactions(records)
+
+        elif function_name == "get_transaction_summary":
+            tool_result = get_transaction_summary(db=db)
+
+        elif function_name == "get_transaction_history":
+            records = get_transaction_history(db=db, **arguments)
+            tool_result = serialize_transactions(records)
+
+        elif function_name == "search_banking_policies":
+            tool_result = {
+                "status": "not_implemented",
+                "message": (
+                    "Banking policy document retrieval is not yet available. "
+                    "Do not provide policy answers without retrieved documents."
+                )
+            }
+
+        else:
             raise HTTPException(
                 status_code=400,
                 detail="Unsupported function requested"
             )
 
-        arguments = dict(function_call.args or {})
-
-        # Stage 3: FastAPI executes the Python function.
-        records = get_transactions(
-            db=db,
-            **arguments
-        )
-
-        # Convert database records into JSON-compatible data.
-        tool_result = [
-            {
-                "transaction_id": record.transaction_id,
-                "account_id": record.account_id,
-                "amount": str(record.amount),
-                "currency": record.currency,
-                "status": record.status,
-                "payment_type": record.payment_type,
-                "created_at": (
-                    record.created_at.isoformat()
-                    if record.created_at else None
-                )
-            }
-            for record in records
-        ]
-
-        # Stage 4: Send database results back to Gemini.
         final_answer = generate_final_response(
             request.message,
             response,
-            function_call.name,
+            function_name,
             tool_result
         )
 
@@ -81,7 +106,10 @@ def get_chat_response(
     except HTTPException:
         raise
 
-    except Exception as e:
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    except Exception:
         raise HTTPException(
             status_code=502,
             detail="Unable to process the AI request"
