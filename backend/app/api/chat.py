@@ -13,8 +13,10 @@ from app.services.transaction_tools import (
     get_transactions,
     get_pending_transactions,
     get_transaction_summary,
-    get_transaction_history
+    get_transaction_history,
+    investigate_delayed_payments
 )
+from decimal import Decimal
 
 router = APIRouter()
 
@@ -78,6 +80,13 @@ def get_chat_response(
         elif function_name == "get_transaction_history":
             records = get_transaction_history(db=db, **arguments)
             tool_result = serialize_transactions(records)
+
+        elif function_name == "investigate_delayed_payments":
+            if "min_amount" in arguments:
+                arguments["min_amount"] = Decimal(
+                    str(arguments["min_amount"])
+                )
+            tool_result = investigate_delayed_payments(db=db, **arguments)
 
         elif function_name == "search_banking_policies":
             tool_result = {

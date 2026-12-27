@@ -1,3 +1,5 @@
+
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy import func
@@ -23,9 +25,8 @@ def get_transactions(
     if min_amount is not None:
         query = query.filter(Transaction.amount >= min_amount)
 
-    query = query.limit(limit)
+    return query.limit(limit).all()
 
-    return query.all()
 
 def get_pending_transactions(
     db: Session,
@@ -39,7 +40,8 @@ def get_pending_transactions(
         limit=limit
     )
 
-def get_transaction_summary(db:Session):
+
+def get_transaction_summary(db: Session):
     query = (
         db.query(
             Transaction.status,
@@ -48,8 +50,10 @@ def get_transaction_summary(db:Session):
         )
         .group_by(Transaction.status)
     )
+
     records = query.all()
     result = {}
+
     for status, count, total_amount in records:
         result[status] = {
             "count": count,
@@ -58,13 +62,88 @@ def get_transaction_summary(db:Session):
 
     return result
 
+
 def get_transaction_history(db: Session, account_id: str):
-    query = (
+    return (
         db.query(Transaction)
         .filter(Transaction.account_id == account_id)
         .order_by(Transaction.created_at.desc())
+        .all()
     )
-    return query.all()
+
+
+def investigate_delayed_payments(
+    db: Session,
+    min_amount: Decimal = Decimal("500000"),
+    hours_pending: int = 48,
+    limit: int = 20
+):
+    if min_amount < 0:
+        raise ValueError("min_amount cannot be negative")
+
+    if hours_pending < 1:
+        raise ValueError("hours_pending must be at least 1")
+
+    if limit < 1 or limit > 100:
+        raise ValueError("limit must be between 1 and 100")
+
+    now = datetime.now(timezone.utc)
+    cutoff_time = now - timedelta(hours=hours_pending)
+
+    query = db.query(Transaction).filter(
+        Transaction.status == "PENDING",
+        Transaction.amount >= min_amount,
+        Transaction.created_at < cutoff_time
+    )
+
+    # Aggregate across ALL matching transactions
+    total_count = query.count()
+
+    total_amount = query.with_entities(
+        func.sum(Transaction.amount)
+    ).scalar()
+
+    # Retrieve only the oldest matching transactions
+    records = (
+        query
+        .order_by(Transaction.created_at.asc())
+        .limit(limit)
+        .all()
+    )
+
+    transactions = []
+
+    for record in records:
+        age_hours = (
+            (now - record.created_at).total_seconds() / 3600
+            if record.created_at else None
+        )
+
+        transactions.append({
+            "transaction_id": record.transaction_id,
+            "account_id": record.account_id,
+            "amount": str(record.amount or 0),
+            "currency": record.currency,
+            "payment_type": record.payment_type,
+            "created_at": (
+                record.created_at.isoformat()
+                if record.created_at else None
+            ),
+            "age_hours": round(age_hours, 2) if age_hours is not None else None
+        })
+
+    return {
+        "criteria": {
+            "status": "PENDING",
+            "min_amount": str(min_amount),
+            "hours_pending": hours_pending
+        },
+        "total_count": total_count,
+        "total_amount": str(total_amount or 0),
+        "displayed_count": len(transactions),
+        "transactions": transactions
+    }
+
 
 def search_banking_policies():
     pass

@@ -79,6 +79,36 @@ search_banking_policies_declaration = types.FunctionDeclaration(
 )
 
 
+investigate_delayed_payments_declaration = types.FunctionDeclaration(
+    name="investigate_delayed_payments",
+    description=(
+        "Investigate currently PENDING transactions whose creation time "
+        "is older than the specified number of hours and whose amount "
+        "meets the minimum threshold. Returns the total matching count, "
+        "total amount, and oldest matching transactions. "
+        "Note: age is calculated from transaction creation time, "
+        "not from the time its status changed to PENDING."
+    ),
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "min_amount": types.Schema(
+                type=types.Type.NUMBER,
+                description="Minimum transaction amount in INR."
+            ),
+            "hours_pending": types.Schema(
+                type=types.Type.INTEGER,
+                description="Minimum transaction age in hours."
+            ),
+            "limit": types.Schema(
+                type=types.Type.INTEGER,
+                description="Maximum number of transaction details to return. Defaults to 20."
+            )
+        },
+        required=["min_amount", "hours_pending"]
+    )
+)
+
 tools = [
     types.Tool(
         function_declarations=[
@@ -86,7 +116,8 @@ tools = [
             get_pending_transactions_declaration,
             get_transaction_summary_declaration,
             get_transaction_history_declaration,
-            search_banking_policies_declaration
+            search_banking_policies_declaration,
+            investigate_delayed_payments_declaration
         ]
     )
 ]
