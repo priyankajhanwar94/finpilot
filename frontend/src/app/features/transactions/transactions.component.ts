@@ -3,10 +3,11 @@ import { Component, inject, OnInit } from '@angular/core';
 import { Transaction, TransactionFilters } from './models/transaction';
 import { TransactionService } from './services/transaction.service';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-transactions',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   standalone: true,
   templateUrl: './transactions.component.html',
   styleUrl: './transactions.component.scss'

@@ -1,0 +1,129 @@
+
+<div class="assistant-container">
+
+    <!-- Header -->
+    <header class="assistant-header">
+        <div class="assistant-brand">
+            <div class="brand-icon">
+                <span>F</span>
+            </div>
+
+            <div class="brand-details">
+                <h2>FinPilot Assistant</h2>
+                <div class="online-status">
+                    <span class="online-dot"></span>
+                    Banking Intelligence Assistant
+                </div>
+            </div>
+        </div>
+
+        <span class="powered-label">AI POWERED</span>
+    </header>
+
+    <!-- Conversation -->
+    <div class="conversation" #messageContainer>
+
+        @if (messages.length === 0) {
+            <div class="welcome-section">
+                <div class="welcome-icon">✦</div>
+
+                <h2>How can I help you today?</h2>
+
+                <p>
+                    Investigate banking transactions, monitor pending payments
+                    and explore account activity using natural language.
+                </p>
+
+                <div class="suggestion-section">
+                    <span class="suggestion-label">TRY ASKING</span>
+
+                    <div class="suggestion-list">
+                        @for (suggestion of suggestions; track suggestion) {
+                            <button
+                                class="suggestion-button"
+                                (click)="sendSuggestion(suggestion)"
+                                [disabled]="loading">
+                                <span>↗</span>
+                                {{ suggestion }}
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        } @else {
+
+            <div class="message-list">
+                @for (message of messages; track $index) {
+
+                    <div class="message-row" [class.user-row]="message.role === 'user'">
+
+                        @if (message.role === 'assistant') {
+                            <div class="message-avatar assistant-avatar">F</div>
+                        }
+
+                        <div class="message-content">
+                            <span class="message-author">
+                                {{ message.role === 'user' ? 'You' : 'FinPilot Assistant' }}
+                            </span>
+
+                            <div class="message-bubble"
+                                [class.user-bubble]="message.role === 'user'"
+                                [class.assistant-bubble]="message.role === 'assistant'">
+                                {{ message.content }}
+                            </div>
+                        </div>
+
+                        @if (message.role === 'user') {
+                            <div class="message-avatar user-avatar">Y</div>
+                        }
+
+                    </div>
+                }
+
+                @if (loading) {
+                    <div class="message-row">
+                        <div class="message-avatar assistant-avatar">F</div>
+
+                        <div class="message-content">
+                            <span class="message-author">FinPilot Assistant</span>
+
+                            <div class="message-bubble assistant-bubble typing-bubble">
+                                <span class="typing-dot"></span>
+                                <span class="typing-dot"></span>
+                                <span class="typing-dot"></span>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+    </div>
+
+    <!-- Input -->
+    <footer class="chat-footer">
+        <div class="input-wrapper">
+            <input
+                type="text"
+                [(ngModel)]="prompt"
+                (keyup.enter)="onSend()"
+                placeholder="Ask FinPilot about transactions..."
+                [disabled]="loading"
+            />
+
+            <button
+                class="send-button"
+                (click)="onSend()"
+                [disabled]="loading || !prompt.trim()">
+                <span>Send</span>
+                <span class="send-icon">➤</span>
+            </button>
+        </div>
+
+        <p class="footer-note">
+            FinPilot uses banking transaction data to generate responses.
+            Always verify important decisions against source records.
+        </p>
+    </footer>
+
+</div>

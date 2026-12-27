@@ -1,9 +1,11 @@
+
 <div class="page-container">
     @if (loading) {
-    <div class="loading-overlay">
-        <div class="spinner"></div>
-    </div>
+        <div class="loading-overlay">
+            <div class="spinner"></div>
+        </div>
     }
+
     <header class="page-header">
         <div>
             <p class="eyebrow">FINPILOT / OPERATIONS</p>
@@ -59,8 +61,8 @@
 
             <div class="filter-field">
                 <label for="minAmount">Minimum amount (₹)</label>
-                <input id="minAmount" type="number" placeholder="e.g. 500000" [(ngModel)]="minAmount"
-                    (ngModelChange)="onMinAmountChange($event)" />
+                <input id="minAmount" type="number" placeholder="e.g. 500000"
+                    [(ngModel)]="minAmount" (ngModelChange)="onMinAmountChange($event)" />
             </div>
 
             <div class="filter-field">
@@ -82,16 +84,14 @@
 
             <div class="filter-field">
                 <label for="pageSize">Records per page</label>
-                <select
-                    id="pageSize"
-                    [ngModel]="pageSize"
-                    (ngModelChange)="onPageSizeChange($event)">
+                <select id="pageSize" [ngModel]="pageSize" (ngModelChange)="onPageSizeChange($event)">
                     <option [ngValue]="10">10</option>
                     <option [ngValue]="20">20</option>
                     <option [ngValue]="50">50</option>
                     <option [ngValue]="100">100</option>
                 </select>
             </div>
+
             <div class="filter-field filter-actions">
                 <label class="visually-hidden">Actions</label>
                 <button class="apply-filters-button" (click)="onApplyFilters()">
@@ -101,83 +101,104 @@
         </div>
 
         @if (transactions.length > 0) {
-        <div class="table-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>TRANSACTION ID</th>
-                        <th>ACCOUNT</th>
-                        <th>AMOUNT</th>
-                        <th>STATUS</th>
-                        <th>PAYMENT TYPE</th>
-                        <th>CREATED AT</th>
-                    </tr>
-                </thead>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>TRANSACTION ID</th>
+                            <th>ACCOUNT</th>
+                            <th>AMOUNT</th>
+                            <th>STATUS</th>
+                            <th>PAYMENT TYPE</th>
+                            <th>CREATED AT</th>
+                        </tr>
+                    </thead>
 
-                <tbody>
-                    @for (transaction of transactions; track transaction.id) {
-                    <tr>
-                        <td>
-                            <span class="transaction-id">
-                                {{ transaction.transaction_id }}
-                            </span>
-                        </td>
+                    <tbody>
+                        @for (transaction of transactions; track transaction.id) {
+                            <tr>
+                                <td>
+                                    <span class="transaction-id">
+                                        {{ transaction.transaction_id }}
+                                    </span>
+                                </td>
+                                <td>{{ transaction.account_id }}</td>
+                                <td class="amount">
+                                    {{ transaction.amount | currency:transaction.currency:'symbol':'1.2-2' }}
+                                </td>
+                                <td>
+                                    <span class="status-pill"
+                                        [class.pending]="transaction.status === 'PENDING'"
+                                        [class.success]="transaction.status === 'SUCCESS'"
+                                        [class.failed]="transaction.status === 'FAILED'">
+                                        <span class="status-dot"></span>
+                                        {{ transaction.status }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="payment-type">{{ transaction.payment_type }}</span>
+                                </td>
+                                <td class="date">
+                                    {{ transaction.created_at | date:'dd MMM yyyy, HH:mm' }}
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
 
-                        <td>{{ transaction.account_id }}</td>
+                <div class="pagination-footer">
+                    <span>Showing {{ transactions.length }} records</span>
 
-                        <td class="amount">
-                            {{ transaction.amount | currency:transaction.currency:'symbol':'1.2-2' }}
-                        </td>
+                    <div class="pagination-controls">
+                        <button class="previous-button"
+                            (click)="previousPage()"
+                            [disabled]="currentPage === 1">
+                            Previous
+                        </button>
 
-                        <td>
-                            <span class="status-pill" [class.pending]="transaction.status === 'PENDING'"
-                                [class.success]="transaction.status === 'SUCCESS'"
-                                [class.failed]="transaction.status === 'FAILED'">
-                                <span class="status-dot"></span>
-                                {{ transaction.status }}
-                            </span>
-                        </td>
+                        <span class="page-number">Page {{ currentPage }}</span>
 
-                        <td>
-                            <span class="payment-type">
-                                {{ transaction.payment_type }}
-                            </span>
-                        </td>
-
-                        <td class="date">
-                            {{ transaction.created_at | date:'dd MMM yyyy, HH:mm' }}
-                        </td>
-                    </tr>
-                    }
-                </tbody>
-            </table>
-            <div class="pagination-footer">
-                <span>Showing {{ transactions.length }} records</span>
-
-                <div class="pagination-controls">
-                    <button class="previous-button"
-                        (click)="previousPage()"
-                        [disabled]="currentPage === 1">
-                        Previous
-                    </button>
-
-                    <span class="page-number">Page {{ currentPage }}</span>
-
-                    <button class="next-button"
-                        (click)="nextPage()"
-                        [disabled]="transactions.length < pageSize">
-                        Next
-                    </button>
+                        <button class="next-button"
+                            (click)="nextPage()"
+                            [disabled]="transactions.length < pageSize">
+                            Next
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
         } @else {
-        <div class="empty-state">
-            <div class="empty-icon">⌕</div>
-            <h3>No transactions found</h3>
-            <p>There are no transactions to display.</p>
-        </div>
+            <div class="empty-state">
+                <div class="empty-icon">⌕</div>
+                <h3>No transactions found</h3>
+                <p>There are no transactions to display.</p>
+            </div>
         }
     </section>
 
+    <!-- AI Assistant -->
+    <section class="chat-panel">
+        <div class="chat-panel-header">
+            <div>
+                <h2>FinPilot AI Assistant</h2>
+                <p>Investigate transactions using natural language.</p>
+            </div>
+
+            <div class="assistant-actions">
+                <button
+                    class="assistant-btn open-btn"
+                    [routerLink]="[{ outlets: { chat: ['chat'] } }]">
+                    <span class="btn-icon">✦</span>
+                    Open AI Assistant
+                </button>
+
+                <button
+                    class="assistant-btn close-btn"
+                    [routerLink]="[{ outlets: { chat: null } }]">
+                    <span class="btn-icon">×</span>
+                    Close
+                </button>
+            </div>
+        </div>
+        <router-outlet name="chat"></router-outlet>
+    </section>
 </div>
