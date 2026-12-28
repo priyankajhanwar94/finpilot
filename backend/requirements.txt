@@ -38,3 +38,5 @@ websockets==17.4
 
 chromadb==1.5.9
 PyMuPDF==2.3
+rank-bm25
+numpy
