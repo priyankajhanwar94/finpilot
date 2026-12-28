@@ -1,0 +1,15 @@
+BANKING PAYMENT POLICY
+
+Page 1: Payment Processing
+All domestic NEFT payments above INR 500000 require additional verification.
+Payments must be processed according to the bank's operational guidelines.
+
+\f
+Page 2: Delayed Payments
+A payment pending for more than 48 hours must be flagged for investigation.
+The operations team must review the transaction status and supporting evidence.
+
+\f
+Page 3: Escalation Policy
+Payments delayed beyond 72 hours must be escalated to the operations manager.
+The investigation must include transaction ID, amount, account ID and payment history.
