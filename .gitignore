@@ -1,8 +1,24 @@
+# Python virtual environments
 .venv/
+.venv-rag/
+backend/.venv/
+backend/.venv-rag/
+
+# Python cache
 __pycache__/
 *.pyc
+
+# Environment variables
 .env
+
+# Frontend
 node_modules/
 dist/
 .angular/
+
+# Vector database
 chroma_db/
+backend/chroma_db/
+
+# OS files
+.DS_Store
