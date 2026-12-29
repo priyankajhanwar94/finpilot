@@ -1,0 +1,4 @@
+Language	Policy
+English	A payment pending for more than 48 hours must be flagged for investigation.
+Hindi	48 घंटे से अधिक समय तक लंबित भुगतान को जांच के लिए चिह्नित किया जाना चाहिए।
+Arabic	يجب وضع علامة على المدفوعات المعلقة لأكثر من 48 ساعة للتحقيق فيها.
