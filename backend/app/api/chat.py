@@ -14,9 +14,11 @@ from app.services.transaction_tools import (
     get_pending_transactions,
     get_transaction_summary,
     get_transaction_history,
-    investigate_delayed_payments
+    investigate_delayed_payments,
+    search_banking_policies
 )
 from decimal import Decimal
+import traceback
 
 router = APIRouter()
 
@@ -89,13 +91,14 @@ def get_chat_response(
             tool_result = investigate_delayed_payments(db=db, **arguments)
 
         elif function_name == "search_banking_policies":
-            tool_result = {
-                "status": "not_implemented",
-                "message": (
-                    "Banking policy document retrieval is not yet available. "
-                    "Do not provide policy answers without retrieved documents."
-                )
-            }
+            # tool_result = {
+            #     "status": "not_implemented",
+            #     "message": (
+            #         "Banking policy document retrieval is not yet available. "
+            #         "Do not provide policy answers without retrieved documents."
+            #     )
+            # }
+            tool_result = search_banking_policies(**arguments)
 
         else:
             raise HTTPException(
@@ -118,8 +121,9 @@ def get_chat_response(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    except Exception:
+    except Exception as e:
+        traceback.print_exc()
         raise HTTPException(
             status_code=502,
-            detail="Unable to process the AI request"
+            detail=str(e)
         )

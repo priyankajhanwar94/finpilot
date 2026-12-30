@@ -1,6 +1,6 @@
-import chromadb
+from app.services.citation_service import build_evidence
 from app.services.embedding_service import generate_embeddings
-
+import chromadb
 def search_dense(query: str, top_k: int = 3):
     if not query.strip():
         raise ValueError("Invalid query")
@@ -11,11 +11,12 @@ def search_dense(query: str, top_k: int = 3):
     query_embedding = generate_embeddings([query])
 
     collection = chromadb.PersistentClient(path="chroma_db").get_or_create_collection(name="banking_policies")
-    results =  collection.query(
-                            n_results=top_k,
-                            include=["documents", "metadatas", "distances"],
-                            query_embeddings= query_embedding
-                        )
+    results = collection.query(
+                    n_results=top_k,
+                    include=["documents", "metadatas", "distances"],
+                    query_embeddings=query_embedding,
+                    where={"document_name": "FinPilot_Banking_Payment_Operations_Policy_v2"}
+                )
     output =[]
     for i in range(len(results["ids"][0])):
         output.append({
@@ -28,7 +29,7 @@ def search_dense(query: str, top_k: int = 3):
     return output
 
 if __name__ == "__main__":
-    results = search_dense("When should delayed payments be investigated?")
-
-    for result in results:
-        print(result)
+    results = search_dense("According to the banking payment operations policy, when should a pending payment be investigated? Explain the applicable criteria and cite the document version and page number.")
+    results = build_evidence(results)
+    from rich.pretty import pprint
+    pprint(results)

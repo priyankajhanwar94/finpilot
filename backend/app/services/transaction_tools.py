@@ -6,6 +6,9 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.transaction import Transaction
+from app.services.citation_service import build_evidence
+from app.services.hybrid_search import hybrid_search
+from app.services.reranker import rerank_results
 
 
 def get_transactions(
@@ -145,5 +148,8 @@ def investigate_delayed_payments(
     }
 
 
-def search_banking_policies():
-    pass
+def search_banking_policies(question: str):
+    results = hybrid_search(question)
+    results = rerank_results(question,results)
+    results = build_evidence(results)
+    return results

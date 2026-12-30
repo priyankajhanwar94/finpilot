@@ -1,5 +1,5 @@
 from app.services.bm25_search import search_bm25
-from app.services.vector_search import search_dense
+from app.services.search_dense import search_dense
 
 def reciprocal_rank_fusion(bm25_results, dense_results, k=60):
     combined_scores = {}

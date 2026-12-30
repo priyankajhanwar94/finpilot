@@ -65,7 +65,11 @@ get_transaction_history_declaration = types.FunctionDeclaration(
 # 5. Search banking policies — retrieval will be implemented during RAG.
 search_banking_policies_declaration = types.FunctionDeclaration(
     name="search_banking_policies",
-    description="Search uploaded banking policy documents for relevant policy information. This tool is not yet implemented.",
+    description=(
+        "Search uploaded banking policy documents and return relevant "
+        "evidence with document names, versions, effective dates, "
+        "page numbers and citation metadata."
+    ),
     parameters=types.Schema(
         type=types.Type.OBJECT,
         properties={
@@ -132,6 +136,7 @@ def generate_response(prompt: str):
     return response
 
 
+
 def generate_final_response(
     prompt: str,
     initial_response,
@@ -143,6 +148,17 @@ def generate_final_response(
         response={"result": tool_result}
     )
 
+    grounding_instruction = """
+    1. Answer policy questions using only the retrieved evidence.
+    2. Do not invent policy rules, dates, thresholds or procedures.
+    3. Cite the document name, version and page number for factual claims.
+    4. If evidence is insufficient, explicitly say so.
+    5. Clearly distinguish retrieved facts from interpretation.
+    6. Never guess citation details.
+    7. The requested tool has already been executed.
+       Do not request another tool call. Generate the final answer.
+    """
+
     response = client.models.generate_content(
         model=settings["MODEL_NAME"],
         contents=[
@@ -153,10 +169,15 @@ def generate_final_response(
             initial_response.candidates[0].content,
             types.Content(
                 role="user",
-                parts=[function_response]
+                parts=[
+                    function_response,
+                    types.Part.from_text(text=grounding_instruction)
+                ]
             )
-        ],
-        config=types.GenerateContentConfig(tools=tools)
+        ]
     )
+
+    print("Gemini final response:", response)
+    print("Gemini response text:", response.text)
 
     return response.text
