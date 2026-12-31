@@ -5,6 +5,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.database.connection import get_db
 from app.models.transaction import Transaction
+from app.core.dependencies import get_current_user
+from app.models.user import User
 
 router = APIRouter()
 
@@ -14,14 +16,19 @@ def get_transactions(  status: str | None = None,
     payment_type: str | None = None, 
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
-    sort_by:str = "created_at", sort_order:str = "desc",db: Session = Depends(get_db)):
+    sort_by:str = "created_at", sort_order:str = "desc",db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)):
     allowedOptions= ["amount","created_at","status"]
     sortByMapper={
         "amount": Transaction.amount,
         "created_at": Transaction.created_at,
         "status": Transaction.status
     }
-    query = select(Transaction)
+    
+    query = select(Transaction).where(
+                Transaction.owner_id == current_user.id
+            )
+
     if status:
         query = query.where(Transaction.status == status)
     if min_amount is not None:
@@ -37,9 +44,9 @@ def get_transactions(  status: str | None = None,
         elif sort_order == "desc":
             query = query.order_by(sort_column.desc())
         else:
-            raise HTTPException(status_code=400, detail="Invalid sort field")
+            raise HTTPException(status_code=400, detail="Invalid sort order")
     else:
-        raise HTTPException(status_code=400, detail="Invalid sort order")
+        raise HTTPException(status_code=400, detail="Invalid sort field")
     # Pagination
     query = query.limit(limit)
     query = query.offset(offset)
@@ -49,15 +56,19 @@ def get_transactions(  status: str | None = None,
     return records
 
 @router.get("/transactions/{transaction_id}")
-def get_transaction(transaction_id: str | None = None,db: Session = Depends(get_db)):
-    query = select(Transaction)
-    query = query.where(Transaction.transaction_id==transaction_id)
-    result = db.execute(query)
-    records = result.scalars().first()
-    if records is not None:
-        return records
+def get_transaction(transaction_id: str,
+                    db: Session = Depends(get_db),
+                    current_user: User = Depends(get_current_user)):
+    query = select(Transaction).where(
+                Transaction.transaction_id == transaction_id,
+                Transaction.owner_id == current_user.id
+            )
+    record = db.execute(query).scalar_one_or_none()
+
+    if record is not None:
+        return record
     else:
         raise HTTPException(
             status_code=404,
-            detail="No record found"
+            detail="Transaction not found"
         )

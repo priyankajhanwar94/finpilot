@@ -1,0 +1,36 @@
+<div class="login-container">
+  <div class="login-card">
+    <h2>FinPilot</h2>
+    <p>Sign in to your account</p>
+
+    <form (ngSubmit)="onLogin()">
+
+      <label>Email</label>
+      <input
+        type="email"
+        name="email"
+        [(ngModel)]="email"
+        placeholder="Enter your email"
+        required
+      />
+
+      <label>Password</label>
+      <input
+        type="password"
+        name="password"
+        [(ngModel)]="password"
+        placeholder="Enter your password"
+        required
+      />
+
+      @if (errorMessage) {
+        <p class="error">{{ errorMessage }}</p>
+      }
+
+      <button type="submit" [disabled]="loading">
+        {{ loading ? 'Signing in...' : 'Login' }}
+      </button>
+
+    </form>
+  </div>
+</div>

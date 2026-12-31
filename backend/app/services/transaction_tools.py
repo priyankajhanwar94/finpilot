@@ -13,14 +13,17 @@ from app.services.reranker import rerank_results
 
 def get_transactions(
     db: Session,
+    owner_id: int,
     status: str | None = None,
     min_amount: Decimal | None = None,
-    limit: int = 20
+    limit: int = 20,
 ):
     if limit < 1 or limit > 100:
         raise ValueError("limit must be between 1 and 100")
 
-    query = db.query(Transaction)
+    query = db.query(Transaction).filter(
+                Transaction.owner_id == owner_id
+            )
 
     if status:
         query = query.filter(Transaction.status == status)
@@ -33,24 +36,26 @@ def get_transactions(
 
 def get_pending_transactions(
     db: Session,
+    owner_id:int,
     min_amount: Decimal | None = None,
     limit: int = 20
 ):
     return get_transactions(
         db=db,
+        owner_id=owner_id,
         status="PENDING",
         min_amount=min_amount,
         limit=limit
     )
 
 
-def get_transaction_summary(db: Session):
+def get_transaction_summary(db: Session, owner_id: int):
     query = (
         db.query(
             Transaction.status,
             func.count(Transaction.id),
             func.sum(Transaction.amount)
-        )
+        ).filter(Transaction.owner_id == owner_id)
         .group_by(Transaction.status)
     )
 
@@ -66,10 +71,10 @@ def get_transaction_summary(db: Session):
     return result
 
 
-def get_transaction_history(db: Session, account_id: str):
+def get_transaction_history(db: Session, account_id: str, owner_id:int):
     return (
         db.query(Transaction)
-        .filter(Transaction.account_id == account_id)
+        .filter(Transaction.account_id == account_id, Transaction.owner_id == owner_id)
         .order_by(Transaction.created_at.desc())
         .all()
     )
@@ -77,6 +82,7 @@ def get_transaction_history(db: Session, account_id: str):
 
 def investigate_delayed_payments(
     db: Session,
+    owner_id: int,
     min_amount: Decimal = Decimal("500000"),
     hours_pending: int = 48,
     limit: int = 20
@@ -96,7 +102,8 @@ def investigate_delayed_payments(
     query = db.query(Transaction).filter(
         Transaction.status == "PENDING",
         Transaction.amount >= min_amount,
-        Transaction.created_at < cutoff_time
+        Transaction.created_at < cutoff_time,
+        Transaction.owner_id == owner_id
     )
 
     # Aggregate across ALL matching transactions

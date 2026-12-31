@@ -18,6 +18,8 @@ from app.services.transaction_tools import (
     search_banking_policies
 )
 from decimal import Decimal
+from app.core.dependencies import get_current_user
+from app.models.user import User
 import traceback
 
 router = APIRouter()
@@ -44,7 +46,8 @@ def serialize_transactions(records):
 @router.post("/chat", response_model=ChatResponse)
 def get_chat_response(
     request: ChatRequest,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     try:
         response = generate_response(request.message)
@@ -67,20 +70,23 @@ def get_chat_response(
         arguments = dict(function_call.args or {})
         function_name = function_call.name
 
+        # Never trust owner_id supplied by Gemini.
+        arguments.pop("owner_id", None)
+
         # Backend-controlled function execution.
         if function_name == "get_transactions":
-            records = get_transactions(db=db, **arguments)
+            records = get_transactions(db=db, owner_id=current_user.id, **arguments)
             tool_result = serialize_transactions(records)
 
         elif function_name == "get_pending_transactions":
-            records = get_pending_transactions(db=db, **arguments)
+            records = get_pending_transactions(db=db, owner_id=current_user.id, **arguments)
             tool_result = serialize_transactions(records)
 
         elif function_name == "get_transaction_summary":
-            tool_result = get_transaction_summary(db=db)
+            tool_result = get_transaction_summary(db=db, owner_id=current_user.id)
 
         elif function_name == "get_transaction_history":
-            records = get_transaction_history(db=db, **arguments)
+            records = get_transaction_history(db=db, owner_id=current_user.id, **arguments)
             tool_result = serialize_transactions(records)
 
         elif function_name == "investigate_delayed_payments":
@@ -88,16 +94,9 @@ def get_chat_response(
                 arguments["min_amount"] = Decimal(
                     str(arguments["min_amount"])
                 )
-            tool_result = investigate_delayed_payments(db=db, **arguments)
+            tool_result = investigate_delayed_payments(db=db, owner_id=current_user.id, **arguments)
 
         elif function_name == "search_banking_policies":
-            # tool_result = {
-            #     "status": "not_implemented",
-            #     "message": (
-            #         "Banking policy document retrieval is not yet available. "
-            #         "Do not provide policy answers without retrieved documents."
-            #     )
-            # }
             tool_result = search_banking_policies(**arguments)
 
         else:

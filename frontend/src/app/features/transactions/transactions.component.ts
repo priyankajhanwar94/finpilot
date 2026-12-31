@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterModule } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
 import { Transaction, TransactionFilters } from './models/transaction';
 import { TransactionService } from './services/transaction.service';
-import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-transactions',
@@ -14,6 +15,9 @@ import { RouterModule } from '@angular/router';
 })
 export class TransactionsComponent implements OnInit {
   transactionService = inject(TransactionService)
+  private authService = inject(AuthService);
+  private router = inject(Router);
+
   transactions: Transaction[] = []
   selectedStatus: string = '';
   selectedPaymentType: string = '';
@@ -109,5 +113,10 @@ export class TransactionsComponent implements OnInit {
         console.error('Failed to load transactions', err);
       }
     })
+  }
+
+  logout(): void {
+    this.authService.logout();
+    this.router.navigate(['/login']);
   }
 }

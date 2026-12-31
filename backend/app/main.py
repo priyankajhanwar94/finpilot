@@ -5,6 +5,7 @@ from app.schemas.transaction import (
     TransactionResponse
 )
 from app.api import transactions, chat
+from app.api.auth import router as auth_router
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
@@ -44,3 +45,4 @@ def validate_transaction(
 
 app.include_router(transactions.router)
 app.include_router(chat.router)
+app.include_router(auth_router)
