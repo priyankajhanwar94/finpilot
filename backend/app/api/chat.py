@@ -8,6 +8,16 @@ from app.services.gemini_service import (
     generate_response,
     generate_final_response
 )
+from pydantic import ValidationError
+
+from app.schemas.tool_arguments import (
+    GetTransactionsArgs,
+    GetPendingTransactionsArgs,
+    GetTransactionSummaryArgs,
+    GetTransactionHistoryArgs,
+    InvestigateDelayedPaymentsArgs,
+    SearchBankingPoliciesArgs
+)
 
 from app.services.transaction_tools import (
     get_transactions,
@@ -20,7 +30,6 @@ from app.services.transaction_tools import (
 from decimal import Decimal
 from app.core.dependencies import get_current_user
 from app.models.user import User
-import traceback
 
 router = APIRouter()
 
@@ -42,6 +51,14 @@ def serialize_transactions(records):
         for record in records
     ]
 
+TOOL_SCHEMAS = {
+    "get_transactions": GetTransactionsArgs,
+    "get_pending_transactions": GetPendingTransactionsArgs,
+    "get_transaction_summary": GetTransactionSummaryArgs,
+    "get_transaction_history": GetTransactionHistoryArgs,
+    "investigate_delayed_payments": InvestigateDelayedPaymentsArgs,
+    "search_banking_policies": SearchBankingPoliciesArgs
+}
 
 @router.post("/chat", response_model=ChatResponse)
 def get_chat_response(
@@ -67,11 +84,21 @@ def get_chat_response(
         # For now, execute one function call per request.
         function_call = function_calls[0]
 
-        arguments = dict(function_call.args or {})
         function_name = function_call.name
 
-        # Never trust owner_id supplied by Gemini.
-        arguments.pop("owner_id", None)
+        schema = TOOL_SCHEMAS.get(function_name)
+
+        if schema is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Unsupported function requested"
+            )
+
+        validated_arguments = schema.model_validate(
+            dict(function_call.args or {})
+        )
+
+        arguments = validated_arguments.model_dump()
 
         # Backend-controlled function execution.
         if function_name == "get_transactions":
@@ -111,18 +138,29 @@ def get_chat_response(
             function_name,
             tool_result
         )
-
+        if not final_answer or not isinstance(final_answer, str):
+            raise HTTPException(
+                status_code=502,
+                detail="AI could not generate a final text response"
+            )
         return ChatResponse(response=final_answer)
 
+    except ValidationError:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid tool arguments"
+        )
     except HTTPException:
         raise
 
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
-    except Exception as e:
-        traceback.print_exc()
+    except ValueError:
         raise HTTPException(
-            status_code=502,
-            detail=str(e)
+            status_code=400,
+            detail="Invalid request parameters"
+        )
+
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="An internal error occurred"
         )

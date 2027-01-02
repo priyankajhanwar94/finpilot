@@ -46,7 +46,7 @@ def hybrid_search(query: str, top_k: int = 3):
 
 if __name__ == "__main__":
     top_k = 3
-    query = "When should delayed payments be investigated?"
+    query = "What is the NEFT payment processing procedure, and how should pending payments be investigated?"
     results = hybrid_search(query, top_k)
 
     print(results)

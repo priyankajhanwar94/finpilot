@@ -5,7 +5,10 @@ import numpy as np
 def build_bm25_index():
     
     collection = chromadb.PersistentClient(path="chroma_db").get_or_create_collection(name="banking_policies")
-    data = collection.get(include=["documents", "metadatas"])
+    data = collection.get(
+                    where={"trust_status": "approved"},
+                    include=["documents", "metadatas"]
+            )
 
     documents = data["documents"]
     ids = data["ids"]
@@ -29,6 +32,8 @@ def search_bm25(query, top_k=3):
     if top_k < 1:
         raise ValueError("top_k must be greater than 0")
     index_data = build_bm25_index()
+    if not index_data["documents"]:
+        return []
     tokenized_query = query.lower().split()
     bm25 = index_data["bm25"]
     scores = bm25.get_scores(tokenized_query)

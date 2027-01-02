@@ -15,7 +15,7 @@ def search_dense(query: str, top_k: int = 3):
                     n_results=top_k,
                     include=["documents", "metadatas", "distances"],
                     query_embeddings=query_embedding,
-                    where={"document_name": "FinPilot_Banking_Payment_Operations_Policy_v2"}
+                    where={"trust_status": "approved"}
                 )
     output =[]
     for i in range(len(results["ids"][0])):

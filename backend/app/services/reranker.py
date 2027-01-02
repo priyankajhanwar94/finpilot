@@ -26,6 +26,11 @@ def rerank_results(query, results, top_k=3):
         reverse=True
     )
 
+    reranked_results = [
+        item for item in reranked_results
+        if item["cross_encoder_score"] >= 0.0
+    ]
+
     return reranked_results[:top_k]
 
 if __name__ == "__main__":
